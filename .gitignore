@@ -1,0 +1,15 @@
+# never commit audio or big data
+*.wav
+*.mp3
+*.png
+*.npy
+*.npz
+*.pt
+*.pth
+*.ckpt
+runs/*/
+!runs/README.md
+data/*.csv
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
