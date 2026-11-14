@@ -35,6 +35,21 @@ Always use the `split` column. Never make your own splits. Scores are reported *
 - `eval/`: metrics, leakage probes, figures
 - `runs/`: results go to Drive; only small summaries are committed
 
+## Python dependencies
+
+From the repository root, run `python -m pip install -r requirements.txt` to
+install the dependencies for the current `data/`, `features/`, and `models/` code.
+The root requirements include `models/requirements.txt`, which lists
+its own feature extraction dependencies. Data preparation uses NumPy, pandas, scikit-learn,
+SoundFile, tqdm, and Matplotlib; feature extraction also uses librosa; modeling
+also uses joblib and IPython. Standard-library modules need no installation.
+`google.colab` is provided by Colab. Install a local notebook frontend separately
+if needed.
+
+For Colab, follow the upload steps in `models/baseline1.ipynb`: code remains in
+the local repository and is uploaded to the temporary runtime; audio and CSVs
+remain on Drive.
+
 ## Workflow
 - Pull before you start, commit small and often, and write clear messages ("add MFCC baseline").
 - Work in your own folder, so nobody edits the same file at the same time.
