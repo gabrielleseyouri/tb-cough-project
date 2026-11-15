@@ -20,7 +20,7 @@ Audio and CSVs live on Google Drive, **not** in this repo.
 | File / function | Owner | Format |
 |---|---|---|
 | `manifest.csv` | Gabrielle | `clip_path, filename, participant, country, tb_label, split, sound_prediction_score` |
-| `features/` | Yuchen | audio -> 16 kHz log-mel, settings in one config |
+| `features/` | Yuchen | 16 kHz MFCCs (20 coefficients), settings in `features/config.py` |
 | `augment/augment(audio, sr)` | Zhiyu | returns distorted audio at same sample rate, seedable |
 | `runs/<run_name>/` | Yuchen -> Carter | `scores.csv` (`participant, split, score`) + `embeddings.npy` in the same row order |
 
