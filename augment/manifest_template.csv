@@ -1,0 +1,2 @@
+clip_path,participant_id,country,site,tb_label,split,recording_type
+data/solicited/REPLACE_WITH_REAL_FILE.wav,REPLACE_WITH_ID,REPLACE_WITH_COUNTRY,REPLACE_WITH_SITE,0,train,solicited

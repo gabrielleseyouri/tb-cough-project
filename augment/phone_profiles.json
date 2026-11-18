@@ -1,0 +1,48 @@
+{
+  "version": "v1-provisional-2026-11-09",
+  "description": "Synthetic acquisition/transmission conditions, never actual phone brands. Train profiles can draw parameters within ranges; heldout profiles are fixed and must never be sampled in training.",
+  "train": {
+    "train_wide_clean": {
+      "highpass_hz": [70, 130], "lowpass_hz": [5700, 7200],
+      "eq_hz": [250, 1000, 3000, 6000], "eq_db": [-1.5, 0.0, 1.0, -1.0],
+      "ir_taps_ms_gain": [[0, 1.0], [4, 0.08]],
+      "snr_db": [27, 40], "noise_color": "white",
+      "gain_db": [-4, 3], "clip_threshold": [0.96, 1.0],
+      "roundtrip_hz": null, "codec": "none"
+    },
+    "train_budget_soft": {
+      "highpass_hz": [120, 230], "lowpass_hz": [3500, 4500],
+      "eq_hz": [250, 1000, 3000, 6000], "eq_db": [0.0, 1.0, -2.5, -4.0],
+      "ir_taps_ms_gain": [[0, 1.0], [8, 0.12], [16, 0.05]],
+      "snr_db": [20, 34], "noise_color": "pink",
+      "gain_db": [-5, 5], "clip_threshold": [0.90, 1.0],
+      "roundtrip_hz": 8000, "codec": "mulaw"
+    },
+    "train_opus_bright": {
+      "highpass_hz": [90, 170], "lowpass_hz": [5000, 6900],
+      "eq_hz": [250, 1000, 3000, 6000], "eq_db": [-2.0, 0.0, 2.0, 0.0],
+      "ir_taps_ms_gain": [[0, 1.0], [5, 0.10]],
+      "snr_db": [22, 36], "noise_color": "white",
+      "gain_db": [-3, 4], "clip_threshold": [0.94, 1.0],
+      "roundtrip_hz": null, "codec": "opus", "opus_bitrate_kbps": 32
+    }
+  },
+  "heldout": {
+    "holdout_narrow_noisy": {
+      "highpass_hz": 290, "lowpass_hz": 3100,
+      "eq_hz": [250, 1000, 3000, 6000], "eq_db": [-4.0, 1.0, -3.0, -6.0],
+      "ir_taps_ms_gain": [[0, 1.0], [11, 0.15]],
+      "snr_db": 17, "noise_color": "pink",
+      "gain_db": 4, "clip_threshold": 0.88,
+      "roundtrip_hz": 8000, "codec": "mulaw"
+    },
+    "holdout_hollow_compressed": {
+      "highpass_hz": 170, "lowpass_hz": 4600,
+      "eq_hz": [250, 1000, 3000, 6000], "eq_db": [-3.0, 1.5, -3.0, -5.0],
+      "ir_taps_ms_gain": [[0, 1.0], [13, 0.20], [29, 0.10]],
+      "snr_db": 18, "noise_color": "white",
+      "gain_db": -2, "clip_threshold": 0.93,
+      "roundtrip_hz": null, "codec": "opus", "opus_bitrate_kbps": 16
+    }
+  }
+}
