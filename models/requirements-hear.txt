@@ -1,0 +1,5 @@
+-r requirements.txt
+
+# Use SavedModel signatures directly: no legacy Keras / from_pretrained_keras.
+tensorflow>=2.16,<2.22
+huggingface_hub>=0.24,<2
