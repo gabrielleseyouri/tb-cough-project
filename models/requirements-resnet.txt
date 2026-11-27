@@ -1,0 +1,5 @@
+-r requirements.txt
+
+# Install torch/torchvision together so pip resolves a compatible pair.
+torch>=2.2,<3
+torchvision>=0.17,<1
