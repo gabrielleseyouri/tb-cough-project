@@ -180,7 +180,7 @@ def make_plots(d, results, out):
     ax.legend(loc='lower right');fig.tight_layout();fig.savefig(out/'roc_curves.png',dpi=180);plt.close(fig)
     fig,axes=plt.subplots(2,3,figsize=(12,7))
     max_count = int(results[['tn','fp','fn','tp']].to_numpy().max())
-    for i,op in enumerate(['original_f1','validation_sens90']):
+    for i,op in enumerate(['original','validation_sens90']):
         for j,split in enumerate(SPLITS):
             r=results[(results.operating_point==op)&(results.split==split)].iloc[0]
             mat=np.array([[r.tn,r.fp],[r.fn,r.tp]],dtype=int);ax=axes[i,j]
@@ -203,7 +203,7 @@ def run(args):
     val=d[d.split=='val']
     threshold90=select_threshold(val.tb_label,val.score,args.target_sensitivity)
     original=float(config['threshold'])
-    thresholds=[original,threshold90]; ops=['original_f1','validation_sens90']
+    thresholds=[original,threshold90]; ops=['original','validation_sens90']
     rows=[]; bootstrap_frames=[]
     for i,split in enumerate(SPLITS):
         sub=d[d.split==split];y=sub.tb_label.to_numpy();scores=sub.score.to_numpy()
@@ -221,7 +221,7 @@ def run(args):
             bootstrap_frames.append(boot)
     out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
     results=pd.DataFrame(rows);results.to_csv(out/'metrics_with_ci.csv',index=False)
-    results[results.operating_point=='original_f1'].to_csv(out/'T24_original_threshold.csv',index=False)
+    results[results.operating_point=='original'].to_csv(out/'T24_original_threshold.csv',index=False)
     results[results.operating_point=='validation_sens90'].to_csv(out/'T25_validation_sens90.csv',index=False)
     pd.concat(bootstrap_frames).to_csv(out/'bootstrap_replicates.csv.gz',index=False,compression='gzip')
     if verified:pd.DataFrame(verified).to_csv(out/'verification_against_yuchen.csv',index=False)
@@ -235,7 +235,7 @@ def run(args):
         e=pd.read_csv(args.excluded);cohort['excluded']=e.groupby('split').size().reindex(cohort.index,fill_value=0)
         cohort['assigned']=cohort.included+cohort.excluded
     cohort.to_csv(out/'cohort_audit.csv')
-    metadata={'model':'full padded/flattened MFCC features + logistic regression',
+    metadata={'model':args.model_name,
         'pooling_from_config':config.get('pooling'), 'model_parameters':config.get('logistic_regression'),
         'model_selection_from_config':config.get('selection'),
         'original_threshold':original,'sensitivity_target':args.target_sensitivity,
@@ -253,7 +253,7 @@ def run(args):
             'Validation results are descriptive and potentially optimistic because validation selected the model and thresholds.',
             'No augmented model is included; this analysis cannot establish augmentation benefits.',
             'Input checks cannot prove training code avoided test data.'],
-        'reference_model_note':'reference_metrics.csv is a different model: AUROC differs. Its raw scores were not supplied.'}
+        'reference_model_note':'This run evaluates only the supplied predictions; paired comparisons require another aligned score file.'}
     (out/'evaluation_metadata.json').write_text(json.dumps(metadata,indent=2,allow_nan=False)+'\n')
     if not args.no_plots:make_plots(d,results,out)
     print(results[['operating_point','split','threshold','auroc','sensitivity','specificity','tn','fp','fn','tp']].to_string(index=False))
@@ -262,6 +262,7 @@ def run(args):
 
 def parser():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--model-name',required=True,help='Explicit run label, e.g. B3 or HeAR_aug')
     p.add_argument('--predictions',required=True);p.add_argument('--config',required=True)
     p.add_argument('--metrics');p.add_argument('--scores');p.add_argument('--splits');p.add_argument('--excluded')
     p.add_argument('--out',default='results');p.add_argument('--n-bootstrap',type=int,default=5000)
