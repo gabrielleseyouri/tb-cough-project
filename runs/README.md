@@ -47,4 +47,55 @@ These are single-split results without confidence intervals or significance test
 3. **Test temporal handling explicitly.** Compare current edge padding and cross-clip averaging with alternative alignment/pooling strategies or clip-level prediction followed by participant aggregation. Preserve participant splits and account for unequal clip counts. No current result establishes which alternative is better.
 4. **Prioritize country robustness and uncertainty.** Examine per-country validation errors and score distributions within the training countries, and assess participant-level uncertainty. Use a new untouched evaluation cohort for final confirmation rather than further adapting to the existing Madagascar test results.
 
-Detailed parameter searches, predictions, models, and configurations remain in the corresponding Drive run directories. Both B2 and B3 keep the same 11-file output layout; this report does not duplicate participant-level artifacts in Git.
+
+
+
+# Experiment comparison: random forest, ResNet-18 and HeAR
+
+## Scope and shared protocol
+
+This report uses saved outputs from the six notebooks linked below; no experiments were rerun. All use 9,574 QC-usable clips from 1,071 participants, with frozen participant splits: train 648 (151 TB-positive), validation 134 (31), test_in 132 (32), and test_country 157 (75; Madagascar). Fitting uses train only; participant-level validation F1 selects models/checkpoints and thresholds from 0.10 to 0.90 in steps of 0.05. Model seed is 42.
+
+## Configurations
+
+| Notebook | Input and training | Selected configuration | Participant / cough threshold |
+|---|---|---|---|
+| [baseline3](../models/baseline3.ipynb) | 20 x 51 MFCCs, edge-padded, averaged across clips per participant, flattened to 1,020 features; StandardScaler + random forest | 300 trees, depth 8, minimum leaf size 1, balanced class weights, sqrt feature sampling | 0.30 / N/A |
+| [baseline3_aug](../models/baseline3_aug.ipynb) | Same pipeline with augmented MFCCs | Same selected forest settings except minimum leaf size 5 | 0.35 / N/A |
+| [resnet](../models/resnet.ipynb) | Individual 20 x 51 MFCC maps; ResNet-18 trained from scratch with a single-channel 3 x 3 stem and no initial max-pool | AdamW, learning rate 1e-5, weight decay 1e-3, dropout 0.3, batch 32; checkpoint epoch 11 of 18 completed | 0.15 / 0.15 |
+| [resnet_aug](../models/resnet_aug.ipynb) | Same network/training using baseline3_aug's MFCC cache | Checkpoint epoch 13 of 20 completed | 0.20 / 0.10 |
+| [hear](../models/hear.ipynb) | Frozen pretrained HeAR, raw 16 kHz audio right-zero-padded to 2 seconds; 512-D embeddings + StandardScaler + L2 logistic regression | C=0.001, balanced classes; encoder never fine-tuned | 0.50 / 0.45 |
+| [hear_aug](../models/hear_aug.ipynb) | Same encoder/head, phone simulation before embedding extraction | Same selected C and class balancing | 0.55 / 0.50 |
+
+RF searches eight forests; HeAR searches 12 heads. ResNet allows 30 epochs with patience 7. ResNet/HeAR weight coughs equally per participant and average cough probabilities for participant scores. All HeAR clips required padding.
+
+**Augmentation:** one fixed phone-simulation view replaces each selected training clip (seed 20261109, view index 0); about 30% of training participants remain clean. Validation/test receive no simulation. Augmented pipelines also add DC removal to all splits, and models/thresholds are reselected, so these comparisons do not isolate simulation alone.
+
+## Representative participant results
+
+BA = balanced accuracy; F1 is TB-positive F1. BA, sensitivity and specificity are percentages; AUROC and F1 use a 0-1 scale.
+
+| Split | Configuration | AUROC | BA (%) | F1 | Sensitivity (%) | Specificity (%) |
+|---|---|---:|---:|---:|---:|---:|
+| test_in | RF | 0.7056 | 67.75 | 0.5063 | 62.50 | 73.00 |
+| test_in | RF + augmentation | 0.6566 | 62.69 | 0.4471 | 59.38 | 66.00 |
+| test_in | ResNet-18 | 0.6903 | 64.50 | 0.4706 | 75.00 | 54.00 |
+| test_in | ResNet-18 + augmentation | 0.6122 | 59.06 | 0.4274 | 78.12 | 40.00 |
+| test_in | HeAR | 0.7147 | 67.38 | 0.5000 | 68.75 | 66.00 |
+| test_in | HeAR + augmentation | 0.7303 | 71.25 | 0.5556 | 62.50 | 80.00 |
+| test_country | RF | 0.6010 | 53.97 | 0.6146 | 78.67 | 29.27 |
+| test_country | RF + augmentation | 0.5298 | 51.02 | 0.5618 | 66.67 | 35.37 |
+| test_country | ResNet-18 | 0.5610 | 52.71 | 0.6419 | 92.00 | 13.41 |
+| test_country | ResNet-18 + augmentation | 0.5361 | 53.64 | 0.6305 | 85.33 | 21.95 |
+| test_country | HeAR | 0.5938 | 53.49 | 0.6545 | 96.00 | 10.98 |
+| test_country | HeAR + augmentation | 0.6021 | 56.24 | 0.6154 | 74.67 | 37.80 |
+
+## Supported conclusions
+
+- **Augmented HeAR has the highest observed test_in AUROC, BA and F1.** Compared with clean HeAR, specificity rises by 14 percentage points while sensitivity falls by 6.25 points (34 to 20 false positives; 22 to 20 true positives). Clean RF remains competitive with clean HeAR: F1 0.5063 versus 0.5000, despite slightly lower AUROC.
+- **Augmentation does not consistently help MFCC models.** RF AUROC falls on both test sets (0.7056 to 0.6566; 0.6010 to 0.5298), as does ResNet AUROC (0.6903 to 0.6122; 0.5610 to 0.5361). Both also lose test_in BA and F1. ResNet's small country BA gain accompanies lower AUROC and F1, rather than a consistent improvement.
+- **Country transfer remains weak for every configuration.** Country AUROC spans only 0.5298-0.6021 and BA 51.02-56.24%. Augmented HeAR has the highest country BA and specificity, but its AUROC is nearly tied with clean RF (0.6021 versus 0.6010), and 51 of 82 negatives still produce false positives.
+- **Higher country F1 does not imply stronger discrimination.** TB prevalence rises from 24.24% in test_in to 47.77% in test_country. Always predicting positive yields country F1=0.6466; clean HeAR's F1=0.6545 comes with only 10.98% specificity. Its augmented version improves BA and specificity while reducing F1.
+- **Pooling helps observed ranking:** test_in cough AUROC is 0.5901/0.5406 for clean/augmented ResNet and 0.6640/0.6840 for HeAR, below participant AUROC. Country cough AUROC remains 0.5196-0.5263. Coughs share participant labels and are not independent subjects.
+
+These are descriptive single-split, single-seed comparisons without confidence intervals or significance tests. Validation metrics are selection results; the reported differences do not establish statistical superiority or the causal effect of augmentation.
