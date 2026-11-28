@@ -1,5 +1,52 @@
 # Models
 
+## HeAR Augmented: train-only phone simulation before the frozen encoder
+
+`hear_aug.ipynb` retains `hear.ipynb`'s encoder, two-second/32,000-sample windows,
+right zero padding, long-clip window mean, 512-D embeddings, participant-weighted
+StandardScaler and L2 logistic regression. The six C values, two class-balancing
+options, seed 42, validation-only model selection and separate participant/cough
+thresholds are unchanged. Both scoring levels, metrics/confusion matrices,
+embedding exports and head reload verification remain available; HeAR is never
+fine-tuned. Setup bundles original and augmentation sources for remote Colab.
+
+Unlike MFCC-based models, first extraction needs source WAVs. Decode/downmix/
+resample with the baseline helper, apply common DC removal to all splits with
+`prepare(target_seconds=None)`, and call `transform_train` only for training clips
+before any HeAR windowing or padding. This preserves original waveform lengths.
+Use the seed/epoch/clean fraction from existing baseline3_aug MFCC metadata when
+available; otherwise default to 20261109/0/0.30. Reuse the full-manifest
+`baseline3_aug_phone_plan.csv`, or deterministically create it if missing.
+Incompatible existing plans are rejected without overwriting. About 30% of training
+participants stay clean; all validation/test participants stay clean. No held-out
+profiles or duplicated coughs are introduced.
+
+Cache independent `DATA/hear_aug_embeddings.npz` and `.meta.json`, including
+per-clip augmentation logs, original lengths/window counts, exact row keys,
+model/source/manifest/plan/split hashes, resolved HeAR revision, extraction versions
+and FFmpeg provenance. Valid caches bypass audio, augmentation, TensorFlow, model
+downloads, authentication and FFmpeg. Missing/invalid caches rebuild; force once
+after replacing audio at unchanged paths. Existing MFCC and clean HeAR caches are
+untouched. First extraction requires the same authorized `google/hear` access as
+the original notebook, plus FFmpeg/libopus when a selected training view uses Opus.
+Codec preflight occurs before model loading and audio reads.
+
+Runs go to `runs/hear_aug_<timestamp>/` with all original participant and `cough_*`
+outputs, plus the phone plan, augmentation logs, cache metadata and exact sources.
+For new-audio inference, use the recorded common waveform preparation and the
+resolved frozen encoder revision; normal inference receives no phone simulation.
+Python dependencies combine `models/requirements-hear.txt` and
+`augment/requirements.txt` (the notebook installs the bundled wrapper).
+
+Synthetic checks use real non-Opus phone transforms and a deterministic **test
+encoder**, not pretrained HeAR results. They cover exact baseline3 augmentation
+views, short/long/resampled audio, both selection/scoring levels, exports/reload,
+cache-only training, cache corruption/split-log rejection, full-manifest allocation
+before QC, source snapshots and missing-codec preflight:
+`python -m unittest discover -s models -p test_hear_aug.py -v`.
+Actual HeAR weights, Opus encoding and real-data classification require the
+corresponding model/data/runtime access.
+
 ## HeAR: frozen pretrained audio embeddings + linear head
 
 Open `hear.ipynb` in Colab (GPU recommended for the first extraction), or VS Code
@@ -144,6 +191,90 @@ aggregation/metrics, two training epochs, exports, checkpoint reload and the
 existing participant evaluator's input checks. Run:
 `python -m unittest discover -s models -p test_resnet.py -v`.
 Real-data training still requires the shared Drive dataset.
+
+## ResNet-18 Augmented: reuse the baseline3_aug cache
+
+`resnet_aug.ipynb` uses `DATA/baseline3_aug_mfcc_matrices.npz`, its `.meta.json`,
+and `DATA/baseline3_aug_phone_plan.csv` created by `baseline3_aug.ipynb`.
+It reads these artifacts without changing them, reading WAVs, calling augmentation,
+running FFmpeg, or falling back to the original baseline2 MFCC cache. Missing or
+incompatible artifacts stop with an instruction to run baseline3_aug caching first.
+Setup embeds the original ResNet/model sources plus the exact augmentation sources
+for provenance checks and saved inference preprocessing; no repository upload is needed.
+
+All original `resnet.ipynb` functionality and training defaults remain: single-channel
+ResNet-18 from scratch, train-only per-coefficient normalization, right edge padding,
+participant loss weights, AdamW/BCE, dropout 0.3, batch 32, learning rate 1e-5,
+weight decay 1e-3, maximum 30 epochs and patience 7. Both selection levels are
+supported. Retain **per-cough** sigmoid scores and **per-participant** mean cough
+probabilities, separate validation-selected thresholds, both metrics/confusion
+matrices and aligned 512-D embeddings. Checkpoint selection is validation-only;
+reload verification is unchanged.
+
+The loader validates full-manifest/allocation hashes, clip keys/splits, source/profile
+hashes, original numeric cache integrity and every log's participant, condition,
+profile, seed and fixed view. Validation/test must remain clean. The cached seed,
+epoch and clean fraction are consumed directly; historical extraction package
+versions are preserved separately from current training versions.
+
+Runs go to `runs/resnet_aug_<timestamp>/`, keeping every original participant and
+`cough_*` output plus `phone_plan.csv`, `augmentation_logs.csv`,
+`feature_cache.meta.json` and augmentation source snapshots. Config/checkpoint
+record augmentation provenance. For new-audio inference, use baseline decoding/
+16 kHz resampling, common DC removal with `prepare(target_seconds=None)`, then
+MFCC extraction; do not apply phone simulation to normal inference audio.
+
+Synthetic verification produces a real baseline3_aug cache, forbids audio reads,
+augmentation and FFmpeg during ResNet training, runs two epochs for each selection
+level, and checks two-level outputs, cache immutability, export/reload, dependencies,
+unchanged original training cells and invalid/missing-cache handling:
+`python -m unittest discover -s models -p test_resnet_aug.py -v`.
+Real-data training requires the prepared Drive artifacts; dependencies match
+`models/requirements-resnet.txt`.
+
+## Baseline 3 Augmented: cached phone simulation + full MFCC random forest
+
+`baseline3_aug.ipynb` follows baseline3's Colab/VS Code setup and bundles the
+current model and `augment/` sources. Keep the same Drive audio/CSV locations.
+It retains the exact MFCC configuration, participant pooling/padding, scaler,
+300-tree forest grid, seed 42, 17 thresholds, validation-only F1 selection and
+participant evaluation. No existing notebook or raw MFCC cache is changed.
+
+Use `augment.pipeline.plan` on the full manifest before usable filtering, with
+seed 20261109 and clean fraction 0.30. Training participants are consistently
+clean or simulated; one deterministic view (`AUG_EPOCH=0`) replaces each simulated
+source clip, without duplicating participants or changing clip weights. All
+splits use the baseline decoder/16 kHz resampler followed by common DC removal
+via `prepare(target_seconds=None)`, preserving waveform lengths. Only train
+clips enter `transform_train`; validation/test never receive phone simulation.
+Held-out phone profiles are excluded. System FFmpeg with libopus is required on
+a cache miss if a selected view uses the Opus training profile; a preflight check
+fails explicitly before audio loading if unavailable.
+
+Cache `DATA/baseline3_aug_mfcc_matrices.npz` and its `.meta.json` independently
+of baseline2/3. The baseline numeric layout (`mfcc_values`, `offsets`,
+`frame_lengths`, `clip_paths`, `participants`) is retained, with Unicode JSON
+`augmentation_logs` aligned to clips. Metadata validates allocation, full manifest,
+clip splits/keys, MFCC/preparation settings, seed/epoch, source/profile hashes,
+package versions and checksum. Valid caches require no audio reads or FFmpeg.
+Use `FORCE_REEXTRACT=True` once after replacing audio at unchanged paths.
+Other MFCC models can explicitly adopt this cache and metadata; their existing
+notebooks do not automatically switch. HeAR uses waveforms and requires a separate
+augmentation-before-encoder path rather than an MFCC cache.
+
+Runs use `runs/baseline3_aug_<timestamp>/` with the original participant outputs,
+plus `phone_plan.csv`, `augmentation_logs.csv`, `feature_cache.meta.json`, and
+exact sources under `sources/`. The reference forest uses the same augmented
+inputs, rather than a separately trained clean baseline. Refresh embedded source
+snapshots after editing their repository originals.
+
+Synthetic checks execute the actual notebook, real non-Opus phone transforms and
+MFCC extraction, the unchanged eight-forest/300-tree grid, exports/reload,
+cache-only reuse, allocation before QC, split isolation and cache invalidation:
+`python -m unittest discover -s models -p test_baseline3_aug.py -v`.
+They also verify missing-FFmpeg preflight; actual Opus encoding and real-data
+training require the corresponding runtime/data. Python dependencies are the
+combined `models/requirements.txt` and `augment/requirements.txt`.
 
 ## Baseline 3: random forest on full MFCC matrices
 
