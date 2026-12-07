@@ -42,7 +42,6 @@ On Windows PowerShell, use `py -3 -m venv .venv`, `.\.venv\Scripts\Activate.ps1`
 | --- | --- | --- |
 | `README.md` | This installation, input/output and run guide. | Documentation. |
 | `requirements.txt` | Python package versions/ranges. | Used by `pip install -r`. |
-| `manifest_template.csv` | Schema illustration for a different dataset or a manually assembled manifest. **Placeholder row only**; Gabrielle's real CSV can be used directly. | No executable output. |
 | `preprocess.py` | Load WAV/optional non-WAV, downmix to mono, compute QC flags, remove DC, anti-alias resample, and preserve onset while padding/cropping to 0.5 s. | Source file → 16,000 Hz mono `float32` array of 8,000 samples plus QC information. |
 | `phone_profiles.json` | Provisional parameter ranges for three training phone profiles and fixed parameters for two held-out stress profiles. | Read by `augment.py`; profile names/parameters are logged. |
 | `__init__.py` | Expose the shared `from augment import augment` API from the repository root. | Python package entry point. |
@@ -52,7 +51,6 @@ On Windows PowerShell, use `py -3 -m venv .venv`, `.\.venv\Scripts\Activate.ps1`
 | `realdata_check.py` | Small local signal-path QA: clean identity, repeatability, waveform shape and paired held-out examples. | Pilot manifest + plan + available WAVs/stress output → **aggregate** JSON. |
 | `smoke_test.py` | Four synthetic integration checks, including split leakage, deterministic augmentation and clean control. | Synthetic fixtures → terminal test result; no CODA files. |
 | `PHONE_SIM_FOR_TEAM.md` | Short English explanation of the motivation and evaluation design for group discussion. | Documentation. |
-| `CODA_ACCESS_AND_RUN_PLAN.md` | Access context, data handling and the larger server-side plan. | Documentation. |
 | `.gitignore` | Avoid accidentally committing common local data/output paths and audio when this folder is used in a Git repository. | Git ignore rules; still review staged files. |
 
 ## 3. Inputs, outputs, and directory layout
