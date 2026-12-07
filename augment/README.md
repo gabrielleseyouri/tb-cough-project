@@ -51,7 +51,6 @@ On Windows PowerShell, use `py -3 -m venv .venv`, `.\.venv\Scripts\Activate.ps1`
 | `pipeline.py` | Command-line entry point: `audit`, `sample`, `plan`, `qc`, `stress`. It does not change Gabrielle's frozen split. | Manifest and, for audio commands, local WAVs → local CSV/JSON/WAV outputs. |
 | `realdata_check.py` | Small local signal-path QA: clean identity, repeatability, waveform shape and paired held-out examples. | Pilot manifest + plan + available WAVs/stress output → **aggregate** JSON. |
 | `smoke_test.py` | Four synthetic integration checks, including split leakage, deterministic augmentation and clean control. | Synthetic fixtures → terminal test result; no CODA files. |
-| `realdata_pilot_aggregate_2026-11-11.json` | Results from the earlier 12-WAV Uganda smoke subset. **Reference result, not a training set.** | Aggregate counts/measurements only. |
 | `PHONE_SIM_FOR_TEAM.md` | Short English explanation of the motivation and evaluation design for group discussion. | Documentation. |
 | `CODA_ACCESS_AND_RUN_PLAN.md` | Access context, data handling and the larger server-side plan. | Documentation. |
 | `.gitignore` | Avoid accidentally committing common local data/output paths and audio when this folder is used in a Git repository. | Git ignore rules; still review staged files. |
